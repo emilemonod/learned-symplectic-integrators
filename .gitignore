@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Outils
+.pytest_cache/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+wandb/
+
+# Données et modèles générés
+data/
+*.npz
+*.eqx
+
+# LaTeX (fichiers intermédiaires)
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.toc
+docs/*.fls
+docs/*.fdb_latexmk
+docs/*.synctex.gz
+
+# Consignes locales pour Claude Code
+CLAUDE.md

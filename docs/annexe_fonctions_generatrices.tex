@@ -1,0 +1,588 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------------------
+% Paquets
+% ---------------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[import, main]{french}
+\providecommand{\og}{«\,}
+\providecommand{\fg}{\,»}
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true, linkcolor=MidnightBlue, citecolor=MidnightBlue, urlcolor=MidnightBlue]{hyperref}
+\usepackage[nameinlink, noabbrev]{cleveref}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\numberwithin{equation}{section}
+
+% ---------------------------------------------------------------------------
+% Environnements
+% ---------------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theoreme}{Théorème}[section]
+\newtheorem{proposition}[theoreme]{Proposition}
+\newtheorem{lemme}[theoreme]{Lemme}
+\theoremstyle{definition}
+\newtheorem{definition}[theoreme]{Définition}
+\newtheorem{exemple}[theoreme]{Exemple}
+\newtheorem{exercice}{Exercice}[section]
+\theoremstyle{remark}
+\newtheorem*{remarque}{Remarque}
+
+\crefname{theoreme}{théorème}{théorèmes}
+\crefname{proposition}{proposition}{propositions}
+\crefname{definition}{définition}{définitions}
+\crefname{section}{section}{sections}
+\crefname{subsection}{section}{sections}
+\crefname{lemme}{lemme}{lemmes}
+\crefname{exemple}{exemple}{exemples}
+\crefname{equation}{équation}{équations}
+
+\newtcolorbox{projet}{colback=Cerulean!6, colframe=Cerulean!70!black,
+  fonttitle=\bfseries, title=Dans le projet, boxrule=0.6pt, arc=2pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt}
+
+% ---------------------------------------------------------------------------
+% Notations
+% ---------------------------------------------------------------------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\Id}{\mathrm{I}}
+\newcommand{\Ht}{\widetilde{H}}
+\newcommand{\T}{\mathsf{T}}
+
+\title{\textbf{Annexe : fonctions génératrices,\\ intégrateurs symplectiques et hamiltonien modifié}\\[4pt]
+\large Le cadre théorique du projet \og hamiltonian-ml \fg{}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Cette annexe rassemble la théorie utilisée dans les phases 0 à 3 du projet : applications symplectiques, fonctions génératrices, équation de Hamilton-Jacobi, construction d'intégrateurs symplectiques et analyse d'erreur rétrograde (hamiltonien modifié). Le fil conducteur est le suivant : \emph{une application symplectique proche de l'identité est entièrement décrite par une fonction scalaire, la fonction génératrice ; le hamiltonien modifié d'un intégrateur et la fonction génératrice du flot exact sont deux façons de lire la même série en puissances du pas~$h$.} Le résultat central pour la phase~3 est la \cref{prop:lien}.
+\end{abstract}
+
+\tableofcontents
+
+% ===========================================================================
+\section{Cadre : systèmes hamiltoniens et applications symplectiques}
+% ===========================================================================
+
+\subsection{Équations de Hamilton}
+
+On note $y = (q, p) \in \R^{2d}$ l'état, avec $q \in \R^d$ les positions et $p \in \R^d$ les impulsions. Pour un hamiltonien $H : \R^{2d} \to \R$ régulier, les équations de Hamilton s'écrivent
+\begin{equation}\label{eq:hamilton}
+\dot q = \pd{H}{p}(q, p), \qquad \dot p = -\pd{H}{q}(q, p),
+\qquad\text{soit}\qquad
+\dot y = J\, \nabla H(y), \quad
+J = \begin{pmatrix} 0 & \Id_d \\ -\Id_d & 0 \end{pmatrix}.
+\end{equation}
+La matrice $J$ vérifie $J^\T = -J$, $J^2 = -\Id_{2d}$ et $J^\T J = \Id_{2d}$. On note $\varphi_t$ le flot de \eqref{eq:hamilton} : $\varphi_t(y_0)$ est l'état au temps $t$ partant de $y_0$.
+
+Notations : $H_q = \partial H/\partial q$, $H_p = \partial H/\partial p$, $H_{qp} = \partial^2 H/\partial q\,\partial p$, etc. Dans les formules en dimension $d > 1$, les produits $H_q H_p$ désignent des produits scalaires et les dérivées secondes des matrices.
+
+\begin{proposition}[Conservation de l'énergie]\label{prop:energie}
+$H$ est constant le long des solutions de \eqref{eq:hamilton}.
+\end{proposition}
+\begin{proof}
+Par la règle de la chaîne,
+\[
+\frac{\dd}{\dd t} H(y(t)) = \nabla H^\T \dot y = \nabla H^\T J \nabla H = 0,
+\]
+car $x^\T J x = 0$ pour tout $x$, puisque $J$ est antisymétrique.
+\end{proof}
+
+\subsection{Formes différentielles : le minimum nécessaire}\label{sec:formes}
+
+Les notations $\dd q$, $\dd p$, $\dd q \wedge \dd p$ reviennent dans toute la suite. Cette section les définit précisément, en restant dans $\R^{2d}$ avec ses coordonnées $y = (q_1, \dots, q_d, p_1, \dots, p_d)$.
+
+\paragraph{Vecteurs tangents.} En un point $y$, un \emph{vecteur tangent} $v \in \R^{2d}$ représente une petite variation de l'état, ou une vitesse. On l'écrit $v = (v_q, v_p)$, avec $v_q \in \R^d$ sa partie « position » et $v_p \in \R^d$ sa partie « impulsion ».
+
+\begin{definition}[1-forme]
+Une \emph{1-forme} (ou forme différentielle de degré 1) $\alpha$ associe à chaque point $y$ une forme linéaire $\alpha_y : \R^{2d} \to \R$, qui dépend régulièrement de $y$. Elle « mesure » les vecteurs tangents : $\alpha_y(v)$ est un nombre.
+\end{definition}
+
+\begin{definition}[Les formes $\dd q_i$ et $\dd p_i$]
+Les formes de base $\dd q_i$ et $\dd p_i$ sont les 1-formes qui lisent \emph{une composante} d'un vecteur tangent :
+\begin{equation}
+\dd q_i(v) = (v_q)_i, \qquad \dd p_i(v) = (v_p)_i .
+\end{equation}
+Elles ne dépendent pas du point $y$. Ce sont les \emph{formes coordonnées} : la base duale de la base canonique de $\R^{2d}$. Toute 1-forme s'écrit de façon unique
+\begin{equation}
+\alpha = \sum_{i=1}^d a_i(y)\, \dd q_i + \sum_{i=1}^d b_i(y)\, \dd p_i ,
+\qquad
+\alpha_y(v) = a(y)\cdot v_q + b(y) \cdot v_p .
+\end{equation}
+On note en abrégé $p\,\dd q = \sum_i p_i\, \dd q_i$, qui est la 1-forme $v \mapsto p \cdot v_q$.
+\end{definition}
+
+\begin{definition}[Différentielle d'une fonction]
+Pour une fonction régulière $f : \R^{2d} \to \R$, la 1-forme $\dd f$ est définie par
+\begin{equation}
+\dd f(v) = \lim_{\varepsilon \to 0} \frac{f(y + \varepsilon v) - f(y)}{\varepsilon} = \nabla f(y)^\T v,
+\qquad\text{soit}\qquad
+\dd f = \sum_i \pd{f}{q_i}\, \dd q_i + \sum_i \pd{f}{p_i}\, \dd p_i .
+\end{equation}
+C'est la dérivée directionnelle de $f$ dans la direction $v$. En particulier, $\dd q_i$ est bien la différentielle de la fonction coordonnée $y \mapsto q_i$, ce qui justifie la notation.
+\end{definition}
+
+\begin{remarque}
+Écrire $\dd f = \sum_i \partial_{q_i} f\, \dd q_i + \cdots$ n'est donc pas une manipulation de « petites quantités » : c'est une égalité entre deux applications linéaires, qui donnent le même nombre sur chaque vecteur $v$.
+\end{remarque}
+
+\begin{definition}[2-forme et produit extérieur]
+Une \emph{2-forme} $\beta$ associe à chaque point $y$ une forme bilinéaire \emph{antisymétrique} $\beta_y(u, v) = -\beta_y(v, u)$ sur les vecteurs tangents. Le \emph{produit extérieur} de deux 1-formes est la 2-forme
+\begin{equation}
+(\alpha \wedge \gamma)(u, v) = \alpha(u)\, \gamma(v) - \alpha(v)\, \gamma(u).
+\end{equation}
+Il vérifie $\alpha \wedge \gamma = -\gamma \wedge \alpha$, donc $\alpha \wedge \alpha = 0$.
+\end{definition}
+
+\begin{exemple}[Aire orientée]
+En dimension $d = 1$, pour $u = (u_q, u_p)$ et $v = (v_q, v_p)$ :
+\begin{equation}
+(\dd q \wedge \dd p)(u, v) = u_q v_p - u_p v_q = \det\begin{pmatrix} u_q & v_q \\ u_p & v_p \end{pmatrix}.
+\end{equation}
+C'est l'\emph{aire orientée} du parallélogramme engendré par $u$ et $v$ dans le plan $(q, p)$ : positive si l'on tourne de $u$ vers $v$ dans le sens direct.
+\end{exemple}
+
+\begin{definition}[Forme symplectique canonique]
+\begin{equation}\label{eq:omega}
+\omega = \sum_{i=1}^d \dd q_i \wedge \dd p_i,
+\qquad
+\omega(u, v) = \sum_{i=1}^d \big( (u_q)_i (v_p)_i - (u_p)_i (v_q)_i \big) = u^\T J v .
+\end{equation}
+C'est la somme des aires orientées des projections du parallélogramme $(u, v)$ sur chacun des plans $(q_i, p_i)$.
+\end{definition}
+
+La matrice $J$ des équations de Hamilton est donc la matrice de la forme $\omega$. Elle est \emph{non dégénérée} : si $\omega(u, v) = 0$ pour tout $v$, alors $u = 0$.
+
+\paragraph{Image réciproque.} Soit $\Phi : (q, p) \mapsto (Q, P)$, de jacobienne $M$. Un vecteur tangent $v$ au départ est transporté en $Mv$ à l'arrivée. L'\emph{image réciproque} d'une forme par $\Phi$ consiste à mesurer à l'arrivée ce qu'on a transporté depuis le départ :
+\begin{equation}
+(\Phi^* \alpha)_y(v) = \alpha_{\Phi(y)}(M v), \qquad (\Phi^* \beta)_y(u, v) = \beta_{\Phi(y)}(M u, M v).
+\end{equation}
+C'est ce qu'on note abusivement $\dd Q_i$ : la 1-forme $\Phi^*(\dd q_i)$, c'est-à-dire la différentielle de la fonction $y \mapsto Q_i(y)$,
+\begin{equation}
+\dd Q_i = \sum_j \pd{Q_i}{q_j}\, \dd q_j + \sum_j \pd{Q_i}{p_j}\, \dd p_j ,
+\end{equation}
+et de même pour $\dd P_i$. Avec \eqref{eq:omega}, on obtient
+\begin{equation}\label{eq:pullback}
+\Big(\sum_i \dd Q_i \wedge \dd P_i\Big)(u, v) = \omega(M u, M v) = u^\T M^\T J M\, v .
+\end{equation}
+Ainsi, l'égalité $\dd Q \wedge \dd P = \dd q \wedge \dd p$ signifie exactement $M^\T J M = J$ : c'est la même condition de symplecticité, écrite avec des formes plutôt qu'avec des matrices.
+
+\paragraph{Dérivée extérieure.} La dérivée extérieure transforme une 1-forme en 2-forme. Sur une 1-forme $\alpha = \sum_k a_k\, \dd x_k$, où $x$ parcourt toutes les coordonnées $(q, p)$, elle vaut
+\begin{equation}
+\dd \alpha = \sum_k \dd a_k \wedge \dd x_k .
+\end{equation}
+Par exemple, $\dd(p\,\dd q) = \sum_i \dd p_i \wedge \dd q_i = -\omega$. Deux propriétés servent constamment :
+\begin{itemize}
+\item \textbf{$\dd(\dd f) = 0$} pour toute fonction $f$ : en développant, les termes $\partial_{x_j}\partial_{x_k} f\, \dd x_j \wedge \dd x_k$ et $\partial_{x_k}\partial_{x_j} f\, \dd x_k \wedge \dd x_j$ s'annulent deux à deux, par symétrie des dérivées secondes (Schwarz) et antisymétrie de $\wedge$.
+\item \textbf{Elle commute avec l'image réciproque} : $\dd(\Phi^* \alpha) = \Phi^*(\dd \alpha)$.
+\end{itemize}
+
+\begin{definition}[Formes fermées et exactes]
+Une 1-forme $\alpha$ est \emph{exacte} s'il existe $f$ telle que $\alpha = \dd f$, et \emph{fermée} si $\dd\alpha = 0$. Toute forme exacte est fermée, puisque $\dd \dd f = 0$.
+\end{definition}
+
+\begin{lemme}[Poincaré]
+Sur un ouvert étoilé (par exemple une boule ou $\R^{2d}$ entier), toute 1-forme fermée est exacte.
+\end{lemme}
+
+\noindent En coordonnées, pour $\alpha = \sum_k a_k\, \dd x_k$, « fermée » signifie $\partial_{x_j} a_k = \partial_{x_k} a_j$ pour tous $j, k$, et « exacte » signifie que $(a_k)$ est le gradient d'une fonction. Le lemme de Poincaré est la version générale du critère « un champ de vecteurs dont les dérivées croisées sont symétriques est un gradient ». C'est exactement l'outil qui fait naître les fonctions génératrices au \cref{sec:fg}.
+
+\begin{projet}
+Dictionnaire entre les deux langages :
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Formes différentielles & Matrices et vecteurs \\
+\midrule
+$\dd f(v)$ & $\nabla f^\T v$ \\
+$\omega(u, v)$ & $u^\T J v$ \\
+$\dd Q \wedge \dd P = \dd q \wedge \dd p$ & $M^\T J M = J$ (\texttt{test\_symplectic\_jacobian}) \\
+$\alpha$ fermée & dérivées croisées symétriques \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{projet}
+
+\subsection{Applications symplectiques}
+
+\begin{definition}
+Une application différentiable $\Phi : U \subset \R^{2d} \to \R^{2d}$ est \emph{symplectique} si sa jacobienne $M = \Phi'(y)$ vérifie, en tout point,
+\begin{equation}\label{eq:symplectique}
+M^\T J M = J.
+\end{equation}
+D'après \eqref{eq:pullback}, c'est équivalent à $\Phi^*\omega = \omega$ : si $(Q, P) = \Phi(q, p)$, alors $\dd Q \wedge \dd P = \dd q \wedge \dd p$.
+\end{definition}
+
+Interprétation géométrique : $\omega$ mesure la somme des aires orientées projetées sur les plans $(q_i, p_i)$. Une application symplectique conserve ces aires pour toute surface de dimension~2.
+
+\begin{theoreme}[Poincaré]\label{thm:poincare}
+Le flot $\varphi_t$ d'un système hamiltonien est symplectique pour tout $t$.
+\end{theoreme}
+\begin{proof}
+Soit $M_t = \varphi_t'(y_0)$. Elle vérifie l'équation variationnelle $\dot M_t = J\, \nabla^2 H(\varphi_t(y_0))\, M_t$ avec $M_0 = \Id$. Avec $S = \nabla^2 H$ symétrique :
+\[
+\frac{\dd}{\dd t}\big(M_t^\T J M_t\big) = M_t^\T \big(S J^\T J + J J S\big) M_t = M_t^\T (S - S) M_t = 0,
+\]
+donc $M_t^\T J M_t = M_0^\T J M_0 = J$.
+\end{proof}
+
+\subsection{Version infinitésimale et conservation du volume}
+
+En dérivant \eqref{eq:symplectique} en $t = 0$ pour $M_t = \Id + tA + O(t^2)$, on obtient la condition sur la jacobienne $A = f'(y)$ d'un champ $f$ dont le flot est symplectique :
+\begin{equation}
+A^\T J + J A = 0 \iff JA \text{ symétrique} \iff A = J S,\; S = S^\T .
+\end{equation}
+C'est l'algèbre de Lie $\mathfrak{sp}(2d)$. Pour $f = J \nabla H$, on a $A = J \nabla^2 H$.
+
+\begin{proposition}[Liouville]
+Le flot d'un champ $f$ conserve le volume si et seulement si $\operatorname{div} f = \operatorname{tr} f' = 0$. Tout champ hamiltonien vérifie $\operatorname{tr}(J S) = 0$, donc conserve le volume.
+\end{proposition}
+
+\begin{remarque}
+La réciproque est fausse dès $d \geq 2$ : $\operatorname{div} f = 0$ est une seule équation scalaire, alors que $A \in \mathfrak{sp}(2d)$ en impose $d(2d-1)$. En dimension $d = 1$, les deux notions coïncident. Le théorème de non-tassement de Gromov illustre la différence : une application symplectique ne peut pas envoyer une boule de rayon $r$ dans un cylindre $\{q_1^2 + p_1^2 < R^2\}$ avec $R < r$, alors qu'une application qui conserve seulement le volume le peut.
+\end{remarque}
+
+\begin{projet}
+Phase 0 : le test \texttt{test\_symplectic\_jacobian} vérifie \eqref{eq:symplectique} pour vos schémas avec \texttt{jax.jacfwd}. Phase 1 : \texttt{test\_hnn\_conserves\_its\_own\_energy} est la \cref{prop:energie} appliquée à $H_\theta$, et \texttt{test\_hnn\_field\_divergence\_free} la proposition de Liouville.
+\end{projet}
+
+% ===========================================================================
+\section{Fonctions génératrices}
+% ===========================================================================
+
+\subsection{Le principe : une 1-forme fermée}\label{sec:fg}
+
+Soit $\Phi : (q, p) \mapsto (Q, P)$. Considérons la 1-forme $\alpha = P\,\dd Q - p\,\dd q$, où $P$ et $Q$ sont vus comme des fonctions de $(q, p)$ et $\dd Q$ est la différentielle définie au \cref{sec:formes}. Par la règle $\dd(a\,\dd x) = \dd a \wedge \dd x$, sa dérivée extérieure vaut
+\[
+\dd\alpha = \dd P \wedge \dd Q - \dd p \wedge \dd q = \dd q \wedge \dd p - \dd Q \wedge \dd P .
+\]
+Donc \emph{$\Phi$ est symplectique si et seulement si $\alpha$ est fermée}. Sur un domaine simplement connexe, une forme fermée est exacte (lemme de Poincaré) : il existe une fonction $S$ telle que $\alpha = \dd S$. Cette fonction scalaire, exprimée dans des variables bien choisies, \emph{engendre} l'application.
+
+\subsection{Les quatre types classiques}
+
+Selon les variables indépendantes choisies (une moitié parmi les anciennes, une moitié parmi les nouvelles), on obtient quatre types, reliés par des transformations de Legendre :
+
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Type & Variables & Différentielle & Relations \\
+\midrule
+1 & $(q, Q)$ & $\dd S_1 = P\,\dd Q - p\,\dd q$ & $p = -\partial_q S_1,\; P = \partial_Q S_1$ \\
+2 & $(q, P)$ & $\dd S_2 = Q\,\dd P + p\,\dd q$ & $p = \partial_q S_2,\; Q = \partial_P S_2$ \\
+3 & $(p, Q)$ & $\dd S_3 = P\,\dd Q + q\,\dd p$ & $q = \partial_p S_3,\; P = \partial_Q S_3$ \\
+4 & $(p, P)$ & $\dd S_4 = Q\,\dd P - q\,\dd p$ & $q = -\partial_p S_4,\; Q = \partial_P S_4$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Par exemple $S_2 = P \cdot Q - S_1$ : en effet $\dd(P\cdot Q - S_1) = Q\,\dd P + P\,\dd Q - P\,\dd Q + p\,\dd q$. Les signes dépendent des conventions ; celles-ci sont cohérentes avec le code du projet.
+
+\begin{theoreme}\label{thm:generatrice}
+\begin{enumerate}[label=(\roman*)]
+\item Soit $S_2(q, P)$ régulière telle que la matrice $\partial^2 S_2/\partial q\,\partial P$ soit inversible. Alors les relations $p = \partial_q S_2(q, P)$, $Q = \partial_P S_2(q, P)$ définissent localement une application $(q, p) \mapsto (Q, P)$, et cette application est \emph{symplectique}, quelle que soit $S_2$.
+\item Réciproquement, toute application symplectique $\Phi$ pour laquelle $(q, P)$ forme localement un système de coordonnées (c'est-à-dire $\partial P/\partial p$ inversible) admet localement une fonction génératrice de type~2.
+\end{enumerate}
+\end{theoreme}
+\begin{proof}[Idée de la preuve]
+(i) Par construction, $Q\,\dd P + p\,\dd q = \dd S_2$ est exacte, donc fermée : $\dd Q \wedge \dd P + \dd p \wedge \dd q = 0$, c'est-à-dire $\dd Q \wedge \dd P = \dd q \wedge \dd p$. La condition d'inversibilité garantit, par le théorème des fonctions implicites, que l'on peut résoudre $p = \partial_q S_2(q, P)$ en $P$.
+(ii) Si $\Phi$ est symplectique, la forme $Q\,\dd P + p\,\dd q$, exprimée en $(q, P)$, est fermée, donc localement exacte ; une primitive est $S_2$.
+\end{proof}
+
+\subsection{Applications proches de l'identité}
+
+L'identité est engendrée par $S_2 = q \cdot P$. Toute application symplectique proche de l'identité s'écrit donc
+\begin{equation}\label{eq:type2-proche-id}
+S_2(q, P) = q\cdot P + h\, G(q, P)
+\quad\Longrightarrow\quad
+\boxed{\; P = p - h\, \pd{G}{q}(q, P), \qquad Q = q + h\, \pd{G}{P}(q, P). \;}
+\end{equation}
+La première équation est \emph{implicite} en $P$ ; la seconde est explicite une fois $P$ connu. La condition d'inversibilité devient $\Id + h\, \partial^2 G/\partial q\,\partial P$ inversible, ce qui est vrai pour $h$ assez petit.
+
+\begin{exemple}[Euler symplectique]
+Avec $G = H$, \eqref{eq:type2-proche-id} donne $P = p - h H_q(q, P)$, $Q = q + h H_P(q, P)$ : c'est exactement le schéma d'Euler symplectique. Pour $H = T(p) + V(q)$ séparable, $H_q(q, P) = V'(q)$ ne dépend pas de $P$, et le schéma est explicite.
+\end{exemple}
+
+\begin{projet}
+Phase 3 : \texttt{GeneratingFunctionMap} implémente exactement \eqref{eq:type2-proche-id} avec $G_\theta = H + h\, g_\theta$. Le test \texttt{test\_G\_equal\_H\_gives\_symplectic\_euler} vérifie l'exemple ci-dessus.
+\end{projet}
+
+\subsection{Résolution de l'équation implicite}
+
+Le \cref{thm:generatrice} ne garantit la symplecticité que si l'équation en $P$ est \emph{résolue exactement}. Deux méthodes :
+\begin{itemize}
+\item \textbf{Point fixe} $P \leftarrow p - h\, G_q(q, P)$ : contraction de rapport $\approx h\,\|\partial^2 G/\partial q\,\partial P\|$. Convergence linéaire, lente si ce rapport approche $1$.
+\item \textbf{Newton} sur $F(P) = P - p + h\, G_q(q, P)$, de jacobienne $\Id + h\, G_{qP}$ : convergence quadratique.
+\end{itemize}
+Une résolution approchée produit une application qui n'est plus symplectique, et l'énergie peut dériver (c'est ce qui s'est produit avec 10 itérations de point fixe lors de la préparation de la phase~3).
+
+\subsection{Autres formes utiles}
+
+\paragraph{Fonction génératrice de Poincaré (variables moyennes).} On paramètre par $\bar y = (y + Y)/2$ :
+\begin{equation}
+Y = y + h\, J\, \nabla G(\bar y).
+\end{equation}
+Pour toute $G$, l'application est symplectique (quand elle est bien définie, ce qui demande que $-1$ ne soit pas valeur propre de la jacobienne). Avec $G = H$, on obtient le \emph{point milieu implicite}. Si de plus $G(\bar q, \bar p)$ est paire en $\bar p$, l'application est réversible en temps : c'est le choix de l'article de l'EPFL cité en bibliographie.
+
+\paragraph{Intégrateurs variationnels.} La fonction de type~1 du flot exact est l'action (\cref{sec:hj}). Remplacer $S_1$ par une approximation $L_d(q, Q, h)$, le \emph{lagrangien discret}, et appliquer les relations de type~1 donne un intégrateur symplectique. Avec la règle des trapèzes,
+\[
+L_d(q, Q, h) = h\Big[\tfrac{1}{2}\Big(\tfrac{Q - q}{h}\Big)^2 - \tfrac{V(q) + V(Q)}{2}\Big],
+\]
+on retrouve Störmer-Verlet.
+
+% ===========================================================================
+\section{Fonction principale de Hamilton et équation de Hamilton-Jacobi}\label{sec:hj}
+% ===========================================================================
+
+\subsection{L'action le long du vrai mouvement}
+
+Pour $H(q, p) = \tfrac12 |p|^2 + V(q)$, de lagrangien $L = \tfrac12 |\dot q|^2 - V(q)$, la \emph{fonction principale de Hamilton} est
+\begin{equation}
+S_1(q, Q, t) = \int_0^t L\big(q(s), \dot q(s)\big)\, \dd s
+\quad\text{le long de la trajectoire allant de } q \text{ à } Q \text{ en un temps } t.
+\end{equation}
+En faisant varier les extrémités et la durée, le terme intérieur s'annule (Euler-Lagrange) et il reste
+\begin{equation}
+\dd S_1 = P\,\dd Q - p\,\dd q - H\,\dd t .
+\end{equation}
+Donc $S_1(\cdot, \cdot, t)$ est la fonction génératrice de type~1 du \emph{flot exact} $\varphi_t$, et $\partial_t S_1 = -H$.
+
+\begin{exemple}[Oscillateur harmonique et caustique]
+Pour $H = \tfrac12 p^2 + \tfrac12 \omega^2 q^2$ :
+\[
+S_1(q, Q, t) = \frac{\omega}{2 \sin(\omega t)}\Big[(q^2 + Q^2)\cos(\omega t) - 2 q Q\Big].
+\]
+Elle est valable pour tout $t$ tel que $\sin(\omega t) \neq 0$, et singulière en $\omega t = \pi$ : toutes les trajectoires issues de $q$ se refocalisent, $Q$ ne détermine plus $p$. C'est une \emph{caustique}. Une forme de type~2 ou de Poincaré reste régulière beaucoup plus longtemps près de l'identité, d'où leur usage pour les grands pas.
+\end{exemple}
+
+\subsection{L'équation de Hamilton-Jacobi pour le type 2}
+
+Posons $S_2 = P \cdot Q - S_1$, considérée comme fonction de $(q, P, t)$. À $(q, P)$ fixés, $Q$ dépend de $t$ et :
+\[
+\partial_t S_2 = P \cdot \partial_t Q - \big(\partial_Q S_1 \cdot \partial_t Q + \partial_t S_1\big) = P\cdot \partial_t Q - P \cdot \partial_t Q + H = H(Q, P).
+\]
+D'où l'\textbf{équation de Hamilton-Jacobi} pour la fonction génératrice de type~2 du flot :
+\begin{equation}\label{eq:hj2}
+\pd{S_2}{t}(q, P, t) = H\Big(\pd{S_2}{P}(q, P, t),\; P\Big), \qquad S_2(q, P, 0) = q\cdot P .
+\end{equation}
+
+\subsection{Développement en puissances du pas}\label{sec:serie}
+
+Cherchons la solution de \eqref{eq:hj2} au temps $t = h$ sous la forme
+\begin{equation}
+S_2(q, P, h) = q\cdot P + h\, G^{\mathrm{ex}}(q, P; h), \qquad G^{\mathrm{ex}} = G_1 + h\, G_2 + h^2 G_3 + \cdots
+\end{equation}
+On a $\partial_h S_2 = G^{\mathrm{ex}} + h\, \partial_h G^{\mathrm{ex}} = \sum_{k\geq 1} k\, h^{k-1} G_k$, et le membre de droite de \eqref{eq:hj2} vaut, avec $Q = q + h\, G^{\mathrm{ex}}_P$ :
+\[
+H(q + h\, G^{\mathrm{ex}}_P, P) = H + h\, H_q G^{\mathrm{ex}}_P + \tfrac{h^2}{2}\, H_{qq}\big(G^{\mathrm{ex}}_P, G^{\mathrm{ex}}_P\big) + O(h^3),
+\]
+où $H$ et ses dérivées sont évaluées en $(q, P)$. En identifiant les puissances de $h$ :
+
+\begin{proposition}[Fonction génératrice du flot exact]\label{prop:serie}
+\begin{align}
+G_1 &= H, \\
+G_2 &= \tfrac{1}{2}\, H_q\, H_p, \label{eq:G2} \\
+G_3 &= \tfrac{1}{6}\big( H_{qq}\, H_p^2 + H_{pp}\, H_q^2 + H_q\, H_{qp}\, H_p \big) \quad (\text{en dimension } 1),
+\end{align}
+toutes les fonctions étant évaluées en $(q, P)$ (et définies à une constante additive près).
+\end{proposition}
+\begin{proof}
+Ordre $h^0$ : $G_1 = H$. Ordre $h^1$ : $2 G_2 = H_q\, \partial_P G_1 = H_q H_p$. Ordre $h^2$ : $3 G_3 = H_q\, \partial_P G_2 + \tfrac12 H_{qq} (\partial_P G_1)^2$, avec $\partial_P G_2 = \tfrac12 (H_{qp} H_p + H_q H_{pp})$.
+\end{proof}
+
+Interprétation : \emph{Euler symplectique ($G = H$) est la troncature à l'ordre~1 de la série exacte}. Les termes suivants sont les corrections qui le transformeraient en flot exact.
+
+\begin{projet}
+Phase 3 : on apprend $G_\theta = H + h\, g_\theta$, donc $g_\theta \approx G_2 + h\, G_3 + \cdots$. Pour le pendule ($H_q = \sin q$, $H_p = P$), le premier terme vaut $G_2 = \tfrac12 P \sin q$. Le notebook mesure une corrélation d'environ $0{,}91$ entre $g_\theta$ et ce terme ; l'écart vient de $h\, G_3$ et des suivants, non négligeables à $h = 1$.
+\end{projet}
+
+% ===========================================================================
+\section{Analyse d'erreur rétrograde et hamiltonien modifié}
+% ===========================================================================
+
+\subsection{L'idée}
+
+L'analyse \emph{directe} compare la solution numérique $y_n$ à la vraie solution $y(nh)$. L'analyse \emph{rétrograde} pose une autre question : \emph{de quelle équation différentielle la solution numérique est-elle la solution exacte ?} Pour un intégrateur à un pas $\Phi_h$, on cherche un champ modifié
+\begin{equation}
+\tilde f = f + h\, f_2 + h^2 f_3 + \cdots
+\qquad\text{tel que}\qquad
+\Phi_h = \varphi_h^{\tilde f} \quad\text{(au sens des séries formelles).}
+\end{equation}
+Les $f_k$ se calculent en développant les deux membres en série de Taylor et en identifiant.
+
+\begin{theoreme}[Hamiltonien modifié]\label{thm:hmod}
+Si $\Phi_h$ est un intégrateur symplectique appliqué à un système hamiltonien, le champ modifié est lui-même hamiltonien : il existe des fonctions $H_2, H_3, \dots$ telles que
+\begin{equation}
+\tilde f = J\, \nabla \Ht, \qquad \Ht = H + h\, H_2 + h^2 H_3 + \cdots
+\end{equation}
+Pour une méthode d'ordre $r$, $H_2 = \cdots = H_r = 0$, donc $\Ht = H + O(h^r)$.
+\end{theoreme}
+
+\begin{proposition}[Lien avec les fonctions génératrices]\label{prop:lien}
+Soit $\Phi_h$ une application engendrée par $S_2 = q\cdot P + h\, G(q, P)$, et notons $G^{\mathrm{ex}}[K]$ la série de la \cref{prop:serie} construite à partir d'un hamiltonien $K$. Alors le hamiltonien modifié $\Ht$ de $\Phi_h$ est caractérisé par
+\begin{equation}\label{eq:lien}
+\boxed{\; G^{\mathrm{ex}}\big[\Ht\big] = G \;}
+\qquad\text{c'est-à-dire}\qquad
+\Ht + \tfrac{h}{2}\, \Ht_q\, \Ht_p + h^2 G_3[\Ht] + \cdots = G .
+\end{equation}
+\end{proposition}
+\begin{proof}
+$\Phi_h$ est le flot exact au temps $h$ de $\Ht$, donc sa fonction génératrice de type~2 est $q\cdot P + h\, G^{\mathrm{ex}}[\Ht]$. Par unicité de la fonction génératrice (à une constante près), elle vaut $q \cdot P + h\, G$.
+\end{proof}
+
+C'est la réponse à la question \og fonction génératrice et hamiltonien modifié, est-ce lié ? \fg{} : \textbf{ce sont les deux sens de la même correspondance}.
+\begin{itemize}
+\item \emph{Sens direct} : $H \mapsto G^{\mathrm{ex}}[H]$, la fonction génératrice du flot exact (\cref{sec:serie}).
+\item \emph{Sens inverse} : $G \mapsto \Ht$, le hamiltonien dont le flot exact est l'intégrateur (\cref{prop:lien}).
+\end{itemize}
+
+\begin{exemple}[Euler symplectique]
+Avec $G = H$, \eqref{eq:lien} donne à l'ordre~1 : $\Ht + \tfrac{h}{2} H_q H_p = H + O(h^2)$, donc
+\begin{equation}
+\Ht = H - \frac{h}{2}\, H_q\, H_p + O(h^2).
+\end{equation}
+Euler symplectique conserve exactement (au sens formel) une énergie qui diffère de $H$ d'un terme d'ordre $h$. Pour le pendule : $\Ht = \tfrac12 p^2 - \cos q - \tfrac{h}{2}\, p \sin q + O(h^2)$.
+\end{exemple}
+
+\begin{exemple}[Störmer-Verlet]
+Méthode symétrique d'ordre 2 : la série de $\Ht$ ne contient que des puissances paires de $h$. Pour $H = \tfrac12 p^2 + V(q)$ :
+\[
+\Ht = H + h^2\Big(\tfrac{1}{12}\, V''(q)\, p^2 - \tfrac{1}{24}\, V'(q)^2\Big) + O(h^4).
+\]
+\end{exemple}
+
+\begin{projet}
+Lecture de la phase 3 à travers \eqref{eq:lien} : on entraîne $G_\theta$ pour que l'application colle au flot exact de $H$, c'est-à-dire $G_\theta \approx G^{\mathrm{ex}}[H]$. Par unicité, cela revient à demander que \textbf{le hamiltonien modifié de l'intégrateur appris soit $H$ lui-même} : $\Ht_\theta \approx H$, à l'erreur d'apprentissage près. Un intégrateur classique a un $\Ht$ qui s'écarte de $H$ en $O(h^r)$, inévitable à grand pas ; l'intégrateur appris corrige cet écart, à tous les ordres à la fois, dans la zone couverte par les données.
+\end{projet}
+
+\subsection{Conservation de l'énergie sur des temps exponentiellement longs}
+
+La série de $\Ht$ diverge en général. On la tronque de façon optimale à un ordre $N \sim c/h$, et l'on obtient :
+
+\begin{theoreme}[Benettin-Giorgilli, Hairer-Lubich]\label{thm:exp}
+Soit $H$ analytique et $\Phi_h$ un intégrateur symplectique d'ordre $r$. Si la solution numérique reste dans un compact, alors il existe $c, C > 0$ tels que
+\begin{equation}
+\big| H(y_n) - H(y_0) \big| \leq C\, h^r \qquad\text{pour}\qquad n h \leq e^{c/h}.
+\end{equation}
+\end{theoreme}
+\noindent Pour un intégrateur \emph{non} symplectique, il n'existe pas de $\Ht$ conservé et l'erreur d'énergie croît typiquement linéairement en temps : $|H(y_n) - H(y_0)| \sim C\, t\, h^r$. C'est la différence entre RK4 et Verlet observée dans la phase~0.
+
+\begin{remarque}[Pour les modèles appris]
+\begin{itemize}
+\item Un HNN conserve exactement $H_\theta$ en temps continu (\cref{prop:energie}). Intégré par un schéma symplectique, il conserve un $\Ht_\theta$ proche de $H_\theta$ ; l'erreur sur le vrai $H$ est alors bornée par $\sup |H_\theta - H|$ sur la région visitée, plus le terme du \cref{thm:exp}.
+\item Une application apprise exactement symplectique possède un $\Ht_\theta$ : son énergie reste bornée. Une application non symplectique (\texttt{NaiveMap}) n'en a pas : son énergie dérive.
+\item Les théorèmes ci-dessus supposent $H$ analytique ; un réseau à activation \texttt{tanh} l'est, ce qui est une raison théorique supplémentaire de ne pas utiliser ReLU.
+\end{itemize}
+\end{remarque}
+
+% ===========================================================================
+\section{Symétries et invariants}
+% ===========================================================================
+
+\begin{definition}
+Le crochet de Poisson de deux fonctions est $\{F, H\} = \nabla F^\T J \nabla H = F_q \cdot H_p - F_p \cdot H_q$. Le long du flot de $H$, $\dot F = \{F, H\}$.
+\end{definition}
+
+\begin{theoreme}[Noether, version hamiltonienne]
+Si $H$ est invariant par le flot d'une fonction $L$ (c'est-à-dire $\{H, L\} = 0$), alors $L$ est conservé par le flot de $H$.
+\end{theoreme}
+
+\begin{exemple}[Rotations et moment cinétique]
+En dimension 2, $L = q_1 p_2 - q_2 p_1$ engendre les rotations simultanées de $q$ et $p$. Tout $H$ qui ne dépend que de $|q|^2$, $|p|^2$ et $q\cdot p$ vérifie $\{H, L\} = 0$, donc conserve $L$.
+\end{exemple}
+
+\begin{projet}
+Kepler (extension de la phase 1) : \texttt{RotationInvariantHNN} construit $H_\theta$ à partir de $(|q|^2, |p|^2, q\cdot p)$, ce qui garantit la conservation de $L$ quels que soient les poids. Un intégrateur symplectique qui respecte aussi la symétrie (comme le point milieu, qui conserve exactement les invariants quadratiques) conserve alors $L$ exactement en temps discret.
+\end{projet}
+
+% ===========================================================================
+\section{Synthèse}
+% ===========================================================================
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{6cm}@{}}
+\toprule
+Objet & Ce qu'il encode & Où dans le projet \\
+\midrule
+$H$ & générateur infinitésimal du flot & phases 0--2 : connu, puis appris ($H_\theta$) \\
+$S_1(q, Q, h)$ & flot exact au temps $h$ (action) & motivation (article EPFL), caustiques \\
+$S_2 = qP + hG$ & toute application symplectique proche de l'identité & phase 3 : \texttt{GeneratingFunctionMap} \\
+$G^{\mathrm{ex}}[H]$ & le flot exact, en série de $h$ & phase 3 : $g_\theta \approx G_2 + hG_3 + \cdots$ \\
+$\Ht$ & l'équation que l'intégrateur résout exactement & bornes d'énergie, interprétation de $g_\theta$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent La chaîne logique à retenir :
+\begin{gather*}
+\underbrace{H}_{\text{physique}}
+\;\xrightarrow{\;\text{Hamilton-Jacobi}\;}\;
+\underbrace{G^{\mathrm{ex}}[H]}_{\text{flot exact au pas } h}
+\;\xrightarrow{\;\text{troncature ou apprentissage}\;}\;
+\underbrace{G}_{\text{intégrateur}} \\[6pt]
+\underbrace{G}_{\text{intégrateur}}
+\;\xrightarrow{\;\text{résoudre } G^{\mathrm{ex}}[\Ht] = G\;}\;
+\underbrace{\Ht}_{\text{ce qui est vraiment conservé}}
+\end{gather*}
+
+% ===========================================================================
+\section{Exercices}
+% ===========================================================================
+
+\begin{exercice}[Formes]
+En dimension $d = 1$, soit $\Phi(q, p) = (q + h p,\; p)$ (une « dérive » libre). Calculer $\dd Q$ et $\dd P$ en fonction de $\dd q$ et $\dd p$, puis vérifier $\dd Q \wedge \dd P = \dd q \wedge \dd p$ en utilisant seulement $\dd p \wedge \dd p = 0$ et l'antisymétrie. Refaire le calcul avec $\Phi(q, p) = (2q, p)$ : que vaut $\dd Q \wedge \dd P$ ?
+\end{exercice}
+
+\begin{exercice}
+Montrer que la 1-forme $\alpha = -p\,\dd q + q\,\dd p$ sur $\R^2$ n'est pas exacte en calculant $\dd\alpha$.
+\end{exercice}
+
+\begin{exercice}
+Vérifier la formule de $S_1$ pour l'oscillateur harmonique : montrer que $P = \partial_Q S_1$ et $p = -\partial_q S_1$ redonnent la solution exacte au temps $t$.
+\end{exercice}
+
+\begin{exercice}
+Établir les relations des types 3 et 4 à partir du type 1 par transformation de Legendre.
+\end{exercice}
+
+\begin{exercice}
+Montrer que le point milieu implicite est engendré par la fonction de Poincaré avec $G = H$, puis qu'il conserve exactement tout invariant quadratique $I(y) = y^\T C y$ du système.
+\end{exercice}
+
+\begin{exercice}
+Pour l'oscillateur harmonique ($\omega = 1$), calculer $\Ht$ exactement pour Euler symplectique (indication : l'application est linéaire ; chercher $\Ht$ quadratique). Vérifier le développement $\Ht = H - \tfrac{h}{2} q p + O(h^2)$.
+\end{exercice}
+
+\begin{exercice}[Numérique]
+Dans le notebook de la phase 3, comparer $g_\theta$ à $G_2 + h\, G_3$ plutôt qu'à $G_2$ seul. La corrélation augmente-t-elle ?
+\end{exercice}
+
+% ===========================================================================
+\begin{thebibliography}{9}
+\bibitem{arnold} V.~I.~Arnold, \emph{Méthodes mathématiques de la mécanique classique}, Mir, 1976. Chapitres 8 et 9 (formes symplectiques, fonctions génératrices).
+\bibitem{goldstein} H.~Goldstein, C.~Poole, J.~Safko, \emph{Classical Mechanics}, 3\textsuperscript{e} éd., Addison-Wesley, 2002. Chapitres 9 et 10 (transformations canoniques, Hamilton-Jacobi).
+\bibitem{hlw} E.~Hairer, C.~Lubich, G.~Wanner, \emph{Geometric Numerical Integration}, 2\textsuperscript{e} éd., Springer, 2006. Chapitres VI (méthodes symplectiques, fonctions génératrices) et IX (analyse d'erreur rétrograde). \textbf{La référence principale de cette annexe.}
+\bibitem{lr} B.~Leimkuhler, S.~Reich, \emph{Simulating Hamiltonian Dynamics}, Cambridge University Press, 2004.
+\bibitem{mw} J.~E.~Marsden, M.~West, \og Discrete mechanics and variational integrators \fg, \emph{Acta Numerica} 10, 2001.
+\bibitem{hnn} S.~Greydanus, M.~Dzamba, J.~Yosinski, \og Hamiltonian Neural Networks \fg, \emph{NeurIPS}, 2019.
+\bibitem{sympnet} P.~Jin, Z.~Zhang, A.~Zhu, Y.~Tang, G.~E.~Karniadakis, \og SympNets: intrinsic structure-preserving symplectic networks for identifying Hamiltonian systems \fg, \emph{Neural Networks} 132, 2020.
+\bibitem{epfl} \og Learning the action for long-time-step simulations of molecular dynamics \fg, EPFL, 2025, \href{https://arxiv.org/abs/2508.01068}{arXiv:2508.01068}.
+\end{thebibliography}
+
+\end{document}
