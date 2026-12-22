@@ -20,7 +20,7 @@ Ce projet étudie comment apprendre la dynamique de systèmes hamiltoniens $\dot
 
 ![Hénon-Heiles : sections de Poincaré, vrai système et HNN](docs/figures/henon_heiles_poincare.png)
 
-**4. Intégrateur symplectique appris à grand pas.** Une application $(q, p) \mapsto (Q, P)$ engendrée par une fonction génératrice apprise $S(q, P) = q\cdot P + h\,(H + h\,g_\theta)$ est symplectique par construction. Au pas $h = 1$, elle garde une énergie bornée sur 1000 pas et égale, à court terme, la précision de Störmer-Verlet avec environ 8 pas plus petits ; une application non structurée dérive.
+**4. Intégrateur symplectique appris à grand pas.** Une application $(q, p) \mapsto (Q, P)$ engendrée par une fonction génératrice apprise $S(q, P) = q\cdot P + h(H + h g_\theta)$ est symplectique par construction. Au pas $h = 1$, elle garde une énergie bornée sur 1000 pas et égale, à court terme, la précision de Störmer-Verlet avec environ 8 pas plus petits ; une application non structurée dérive.
 
 ![Intégrateur appris : énergie et erreur de trajectoire](docs/figures/integrateur_appris_energie.png)
 
