@@ -1,6 +1,6 @@
 # Apprentissage de dynamiques hamiltoniennes et intégrateurs symplectiques appris
 
-[![tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml)
+[![tests](https://github.com/emilemonod/learned-symplectic-integrators/actions/workflows/tests.yml/badge.svg)](https://github.com/emilemonod/learned-symplectic-integrators/actions/workflows/tests.yml)
 
 *Learning Hamiltonian dynamics and large-step symplectic integrators with structure-preserving neural networks, in JAX. Notebooks and documentation are in French.*
 
@@ -64,7 +64,7 @@ Les tests vérifient des propriétés mathématiques plutôt que des valeurs num
 Python 3.11 ou plus récent.
 
 ```bash
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/emilemonod/learned-symplectic-integrators.git
 cd REPO
 python -m venv .venv
 source .venv/bin/activate          # Windows : .venv\Scripts\activate
